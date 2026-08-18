@@ -36,10 +36,14 @@ namespace BrainSim.Engine
         public double LastLoss => _lastLoss;
         public int ExperienceCount => _buffer.Size;
 
+        private readonly WorldModel _worldModel;
+        public double WorldModelLoss => _worldModel?.LastLoss ?? 0;
+
         public NeuralBrain(int bufferSize = 10000)
         {
             _random = new Random(42);
             _buffer = new ReplayBuffer(bufferSize);
+            _worldModel = new WorldModel();
             InitWeights();
             Debug.WriteLine($"[BRAIN] Инициализирован: input={_inputSize}, hidden={_hiddenSize}, output={_outputSize}");
         }
@@ -144,6 +148,9 @@ namespace BrainSim.Engine
 
             var batch = _buffer.Sample(batchSize);
 
+            // 🧠 Тренируем Модель Мира на том же батче!
+            _worldModel.TrainBatch(batch);
+
             var dW1 = new double[_inputSize, _hiddenSize];
             var db1 = new double[_hiddenSize];
             var dW2 = new double[_hiddenSize, _outputSize];
@@ -182,7 +189,7 @@ namespace BrainSim.Engine
                 processed++;
 
                 var dz2 = new double[_outputSize];
-                dz2[exp.Action] = error / batchSize;
+                dz2[exp.Action] = error / processed;
 
                 for (int i = 0; i < _hiddenSize; i++)
                     for (int j = 0; j < _outputSize; j++)
@@ -271,6 +278,86 @@ namespace BrainSim.Engine
         public void DecayExploration()
         {
             ExplorationRate = Math.Max(MinExploration, ExplorationRate * ExplorationDecay);
+        }
+
+        public double[] PredictQValues(double[] state)
+        {
+            if (state == null || state.Length != _inputSize)
+                return new double[_outputSize];
+
+            return Forward(state); // Вызываем твой существующий метод прямого прохода сети
+        }
+
+        public int GetSmartAction(double[] state, double epsilon)
+        {
+            if (state == null || state.Length != _inputSize)
+                return _random.Next(4);
+
+            // Epsilon-greedy exploration
+            if (_random.NextDouble() < epsilon)
+                return _random.Next(4);
+
+            // Если WorldModel ещё не обучился, используем рефлексы
+            if (WorldModelLoss > 0.5 || WorldModelLoss < 0.0001)
+            {
+                double[] qValues = PredictQValues(state);
+
+                int bestAction = 0;
+                double bestQ = double.NegativeInfinity;
+
+                for (int i = 0; i < qValues.Length; i++)
+                {
+                    if (!double.IsNaN(qValues[i]) && qValues[i] > bestQ)
+                    {
+                        bestQ = qValues[i];
+                        bestAction = i;
+                    }
+                }
+
+                return bestAction;
+            }
+
+            // 🔮 ПРОВИДЕНИЕ (Foresight)
+            int bestActionForesight = 0;
+            double bestValue = double.NegativeInfinity;
+
+            for (int a = 0; a < 4; a++)
+            {
+                double[] imagination = _worldModel.Imagine(state, a);
+
+                if (imagination == null || imagination.Length < 62)
+                    continue;
+
+                double[] imaginedNextState = new double[61];
+                Array.Copy(imagination, imaginedNextState, 61);
+                double imaginedReward = imagination[61];
+
+                // Защита от NaN
+                if (double.IsNaN(imaginedReward) || double.IsInfinity(imaginedReward))
+                    continue;
+
+                double[] nextQ = PredictQValues(imaginedNextState);
+
+                double maxNextQ = double.NegativeInfinity;
+                for (int i = 0; i < nextQ.Length; i++)
+                {
+                    if (!double.IsNaN(nextQ[i]) && !double.IsInfinity(nextQ[i]) && nextQ[i] > maxNextQ)
+                        maxNextQ = nextQ[i];
+                }
+
+                if (double.IsInfinity(maxNextQ))
+                    continue;
+
+                double expectedValue = imaginedReward + (DiscountFactor * maxNextQ);
+
+                if (expectedValue > bestValue)
+                {
+                    bestValue = expectedValue;
+                    bestActionForesight = a;
+                }
+            }
+
+            return bestActionForesight;
         }
     }
 }

@@ -1,7 +1,7 @@
 ﻿<Window x:Class="BrainSim.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="BrainSim - Genesis v7 (Обоняние + Позиция)" Height="750" Width="950"
+        Title="BrainSim - Genesis v15 (Обоняние + Позиция + Память)" Height="750" Width="950"
         Background="#1E1E1E">
 
     <Grid Margin="20">
@@ -20,8 +20,8 @@
 
         <!-- Заголовок -->
         <TextBlock Grid.Row="0" Grid.ColumnSpan="2" 
-                   Text="🧠 DQN Neural Network Brain (25→32→4)" 
-                   Foreground="White" FontSize="18" FontWeight="Bold" Margin="0,0,0,10"/>
+           Text="🧠 DQN Neural Network Brain (61→128→4)" 
+           Foreground="White" FontSize="18" FontWeight="Bold" Margin="0,0,0,10"/>
 
         <!-- Статистика -->
         <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,0,0,5">
@@ -56,6 +56,9 @@
             <TextBlock Text="🗺 Изучено: " Foreground="White" FontSize="14"/>
             <TextBlock x:Name="TxtExplored" Text="0" Foreground="Yellow" FontSize="14" FontWeight="Bold" Margin="0,0,15,0"/>
 
+            <TextBlock Text="🧠 Воображение: " Foreground="White" FontSize="14"/>
+            <TextBlock x:Name="TxtWorldModelLoss" Text="0.0000" Foreground="Cyan" FontSize="14" FontWeight="Bold" Margin="0,0,15,0"/>
+
             <TextBlock Text="(клик по миру = еда)" Foreground="Gray" FontSize="11" VerticalAlignment="Center"/>
         </StackPanel>
 
@@ -64,8 +67,8 @@
                 MouseLeftButtonDown="WorldCanvas_MouseLeftButtonDown"/>
 
         <!-- Панель зрения -->
-        <GroupBox Grid.Row="3" Grid.Column="1" Header="👁 Зрение Агента (5x5)"
-                  Foreground="White" Margin="10,0,0,0">
+        <GroupBox Grid.Row="3" Grid.Column="1" Header="👁 Зрение Агента (7x7)"
+          Foreground="White" Margin="10,0,0,0">
             <StackPanel>
                 <TextBlock Text="Что видит агент:" Foreground="LightGray" Margin="0,0,0,5"/>
                 <Canvas x:Name="VisionCanvas" Width="210" Height="210" Background="#2D2D2D"/>
