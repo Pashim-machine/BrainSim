@@ -23,7 +23,7 @@ namespace BrainSim.Engine
         public double ExplorationRate { get; set; } = 1.0;
         public double ExplorationDecay { get; set; } = 0.9995;
         public double MinExploration { get; set; } = 0.08;
-        public int TargetUpdateFreq { get; set; } = 4000;
+        public int TargetUpdateFreq { get; set; } = 15000;
         public double LearningRateDecay { get; set; } = 0.99998;
 
         private readonly ReplayBuffer _buffer;
@@ -184,7 +184,7 @@ namespace BrainSim.Engine
                 }
 
                 double error = qValues[exp.Action] - targetQ;
-                error = Math.Max(-5.0, Math.Min(5.0, error));
+                error = Math.Max(-15.0, Math.Min(15.0, error)); // Расширяем клиппинг под новые награды
                 totalLoss += error * error;
                 processed++;
 
@@ -297,23 +297,16 @@ namespace BrainSim.Engine
             if (_random.NextDouble() < epsilon)
                 return _random.Next(4);
 
-            // Если WorldModel ещё не обучился, используем рефлексы
-            if (WorldModelLoss > 0.5 || WorldModelLoss < 0.0001)
+            // 🧠 МЕТАПОЗНАНИЕ: Если Воображение сломано (NaN), не обучилось (0) или галлюцинирует (>0.5)
+            if (double.IsNaN(WorldModelLoss) || WorldModelLoss < 0.0001 || WorldModelLoss > 0.5)
             {
                 double[] qValues = PredictQValues(state);
-
                 int bestAction = 0;
-                double bestQ = double.NegativeInfinity;
-
-                for (int i = 0; i < qValues.Length; i++)
+                for (int i = 1; i < qValues.Length; i++)
                 {
-                    if (!double.IsNaN(qValues[i]) && qValues[i] > bestQ)
-                    {
-                        bestQ = qValues[i];
+                    if (!double.IsNaN(qValues[i]) && qValues[i] > qValues[bestAction])
                         bestAction = i;
-                    }
                 }
-
                 return bestAction;
             }
 
@@ -332,21 +325,19 @@ namespace BrainSim.Engine
                 Array.Copy(imagination, imaginedNextState, 61);
                 double imaginedReward = imagination[61];
 
-                // Защита от NaN
-                if (double.IsNaN(imaginedReward) || double.IsInfinity(imaginedReward))
-                    continue;
+                // Защита от "сломанных галлюцинаций" (NaN и Infinity)
+                if (double.IsNaN(imaginedReward) || double.IsInfinity(imaginedReward)) continue;
+                if (Math.Abs(imaginedReward) > 50.0) continue; // Отсекаем аномальные выбросы
 
+                // Оцениваем это воображаемое будущее с помощью Q-сети
                 double[] nextQ = PredictQValues(imaginedNextState);
-
                 double maxNextQ = double.NegativeInfinity;
                 for (int i = 0; i < nextQ.Length; i++)
                 {
                     if (!double.IsNaN(nextQ[i]) && !double.IsInfinity(nextQ[i]) && nextQ[i] > maxNextQ)
                         maxNextQ = nextQ[i];
                 }
-
-                if (double.IsInfinity(maxNextQ))
-                    continue;
+                if (double.IsInfinity(maxNextQ) || double.IsNaN(maxNextQ)) continue;
 
                 double expectedValue = imaginedReward + (DiscountFactor * maxNextQ);
 

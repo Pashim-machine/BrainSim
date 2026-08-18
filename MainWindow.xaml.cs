@@ -98,18 +98,9 @@ namespace BrainSim
                 var (sight, foodDir) = _vision.Scan(_world);
                 double[] input = _vision.BuildInput(_world, _actionHistory);
 
-                // v10: PANIC MODE — удваиваем epsilon, если умираем от голода
-                double panicBoost = _world.Energy < 25 ? 2.0 : 1.0;
-                double savedEps = _brain.ExplorationRate;
-                if (panicBoost > 1.0)
-                    _brain.ExplorationRate = Math.Min(1.0, _brain.ExplorationRate * panicBoost);
-
-                // 2. Мозг решает
+                // 2. Мозг решает (Без PANIC MODE — агент доверяет Воображению и компасу!)
                 int action = _brain.GetSmartAction(input, _brain.ExplorationRate);
                 _memory.Remember(action);
-
-                // Возвращаем epsilon
-                _brain.ExplorationRate = savedEps;
 
                 // v10: Сдвиг истории действий
                 _actionHistory[0] = _actionHistory[1];

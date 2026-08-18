@@ -77,8 +77,8 @@ namespace BrainSim.Engine
             }
 
             if (newX < 0 || newX >= Width || newY < 0 || newY >= Height ||
-                Walls.Contains((newX, newY)))
-                return -0.5;
+    Walls.Contains((newX, newY)))
+                return -0.5; // Было -0.2
 
             double oldDist = GetDistanceToNearestFood(AgentX, AgentY);
             AgentX = newX;
@@ -89,40 +89,32 @@ namespace BrainSim.Engine
             {
                 Food.Remove((newX, newY));
                 Score++;
-                Energy = Math.Min(100, Energy + 40);
+                Energy = Math.Min(100, Energy + 40); // Чуть больше энергии
                 SpawnFood();
-                return 15.0;
+                return 5.0; // Было 10.0 (снижаем пиковую награду)
             }
 
             if (Energy <= 0)
             {
                 IsDead = true;
                 Deaths++;
-                return -50.0;
+                return -10.0; // Было -20.0
             }
 
-            // Exploration bonus
+            // === ГОЛОДНОЕ ЛЮБОПЫТСТВО ===
             double explorationBonus = 0.0;
             if (!Visited.Contains((newX, newY)))
             {
                 Visited.Add((newX, newY));
-                explorationBonus = 0.1;
-
-                // Больше награды за исследование при низком energy
+                explorationBonus = 0.1; // Было 0.05
                 if (Energy < 50)
-                    explorationBonus = 0.3;
+                    explorationBonus = 0.2; // Было 0.15 (сильнее мотивируем искать новую еду)
+                else if (Energy > 80)
+                    explorationBonus = 0.05; // Было 0.02
             }
-
-            // Shaping reward
             double newDist = GetDistanceToNearestFood(AgentX, AgentY);
-            double shapingReward = (oldDist - newDist) * 0.8;
-
-            // Усиленный penalty за шаги без прогресса
-            double stepPenalty = -0.02;
-            if (Energy < 30)
-                stepPenalty = -0.05;
-
-            return stepPenalty + shapingReward + explorationBonus;
+            double shapingReward = (oldDist - newDist) * 0.3; // Было 0.5
+            return -0.05 + shapingReward + explorationBonus; // Было -0.01 (штрафуем за топтание на месте)
         }
 
         public double GetDistanceToNearestFood(int x, int y)

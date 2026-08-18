@@ -14,7 +14,7 @@ namespace BrainSim.Engine
         private double[,] _w2;
         private double[] _b2;
 
-        public double LearningRate { get; set; } = 0.001;
+        public double LearningRate { get; set; } = 0.0005; // Снижено для стабильности 62 выходов
         public double LastLoss { get; private set; }
 
         private readonly Random _random;
@@ -132,17 +132,19 @@ namespace BrainSim.Engine
                 var dz2 = new double[_outputSize];
                 double sampleLoss = 0;
 
-                // Ошибка предсказания следующего состояния (MSE)
+                // Ошибка предсказания следующего состояния (с клиппингом)
                 for (int i = 0; i < 61; i++)
                 {
                     double error = output[i] - exp.NextSight[i];
-                    dz2[i] = error / processed;
+                    error = Math.Max(-2.0, Math.Min(2.0, error)); // Защита от взрыва градиентов
+                    dz2[i] = error; // Накапливаем без деления
                     sampleLoss += error * error;
                 }
 
-                // Ошибка предсказания награды (MSE)
+                // Ошибка предсказания награды (с клиппингом)
                 double rError = output[61] - exp.Reward;
-                dz2[61] = rError / processed;
+                rError = Math.Max(-10.0, Math.Min(10.0, rError)); // Награды бывают до +/- 20
+                dz2[61] = rError;
                 sampleLoss += rError * rError;
 
                 totalLoss += sampleLoss / _outputSize;
@@ -175,16 +177,25 @@ namespace BrainSim.Engine
 
             if (processed > 0)
             {
+                double scale = 1.0 / processed; // Усредняем по реально обработанным сэмплам
+
+                // Защита: если Loss аномально огромный, пропускаем обновление весов
+                if ((totalLoss / processed) > 100.0)
+                {
+                    LastLoss = totalLoss / processed;
+                    return LastLoss;
+                }
+
                 for (int i = 0; i < _inputSize; i++)
                     for (int j = 0; j < _hiddenSize; j++)
-                        _w1[i, j] -= LearningRate * dW1[i, j];
+                        _w1[i, j] -= LearningRate * dW1[i, j] * scale;
                 for (int j = 0; j < _hiddenSize; j++)
-                    _b1[j] -= LearningRate * db1[j];
+                    _b1[j] -= LearningRate * db1[j] * scale;
                 for (int i = 0; i < _hiddenSize; i++)
                     for (int j = 0; j < _outputSize; j++)
-                        _w2[i, j] -= LearningRate * dW2[i, j];
+                        _w2[i, j] -= LearningRate * dW2[i, j] * scale;
                 for (int j = 0; j < _outputSize; j++)
-                    _b2[j] -= LearningRate * db2[j];
+                    _b2[j] -= LearningRate * db2[j] * scale;
             }
 
             LastLoss = processed > 0 ? totalLoss / processed : 0;

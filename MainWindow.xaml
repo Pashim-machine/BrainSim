@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="BrainSim - Genesis v15 (Обоняние + Позиция + Память)" Height="750" Width="950"
-        Background="#1E1E1E">
+        Background="Transparent">
 
     <Grid Margin="20">
         <Grid.ColumnDefinitions>
@@ -63,8 +63,10 @@
         </StackPanel>
 
         <!-- Мир -->
-        <Canvas x:Name="WorldCanvas" Grid.Row="3" Grid.Column="0" Background="Black" ClipToBounds="True"
-                MouseLeftButtonDown="WorldCanvas_MouseLeftButtonDown"/>
+        <Border Grid.Row="3" Grid.Column="0" BorderThickness="5" BorderBrush="White" Height="510" Width="510">
+            <Canvas x:Name="WorldCanvas" Grid.Row="3" Grid.Column="0" ClipToBounds="True"
+                MouseLeftButtonDown="WorldCanvas_MouseLeftButtonDown" Background="Transparent"/>
+        </Border>
 
         <!-- Панель зрения -->
         <GroupBox Grid.Row="3" Grid.Column="1" Header="👁 Зрение Агента (7x7)"
@@ -85,9 +87,9 @@
         <StackPanel Grid.Row="4" Grid.ColumnSpan="2" Orientation="Horizontal"
                     HorizontalAlignment="Center" Margin="0,10,0,0">
             <Button Content="▶ ЗАПУСТИТЬ ЖИЗНЬ" x:Name="BtnStart" Click="BtnStart_Click"
-                    Height="40" Width="200" FontSize="16" FontWeight="Bold" Margin="5"/>
+                    Height="40" Width="200" FontSize="16" FontWeight="Bold" Margin="5" Foreground="Black" BorderBrush="Green" Background="LightGreen" BorderThickness="2"/>
             <Button Content="🔄 СБРОС МОЗГА" x:Name="BtnReset" Click="BtnReset_Click"
-                    Height="40" Width="200" FontSize="16" FontWeight="Bold" Margin="5"/>
+                    Height="40" Width="200" FontSize="16" FontWeight="Bold" Margin="5" Foreground="Black" BorderBrush="LightGreen" Background="LightGreen" BorderThickness="2"/>
         </StackPanel>
     </Grid>
 </Window>
